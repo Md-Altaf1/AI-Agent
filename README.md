@@ -1,126 +1,429 @@
-# Job Agent Backend
+# 🚀 Job Agent Backend
 
-A production-ready, containerized **Modular Monolith** backend built with **Java 21**, **Spring Boot**, **MySQL 8**, and **Docker** to manage job discovery, resume parsing, rule-based and skill-weighted matching, scheduled background automation, and end-to-end application lifecycle tracking.
+<p align="center">
+  <strong>A Smart, Automated Job Discovery & Application Tracking Backend</strong>
+</p>
 
----
+<p align="center">
+  A containerized Modular Monolith built with Java 21, Spring Boot, MySQL and Docker.
+</p>
 
-## Why This Project Stands Out (Engineering Impact)
-
-Most portfolio backends stop at basic CRUD. This project was engineered to solve real-world backend challenges:
-
-- **Strict State Machine Enforcement (FSM):** Job application statuses follow a deterministic Finite State Machine (`ApplicationStatus`), blocking illegal state transitions at the domain level before they ever touch the database.
-- **Concurrency Control (Optimistic Locking):** Prevents lost updates during concurrent modifications by using JPA optimistic locking paired with a global `409 Conflict` exception handler.
-- **Append-Only Audit Trail:** Every status transition is immutably logged in an append-only audit table for complete traceability.
-- **Rule-Based & Skill-Weighted Matching Engine:** Evaluates jobs against user hard-preference rules and weighted required/optional skill overlap, caching results by job content hash (`contentHash`) to skip unchanged jobs during re-evaluation.
-- **Fault-Isolated Background Scheduling:** Runs periodic batch evaluations across registered users via Spring `@Scheduled` with configurable cron expressions, a dedicated scheduler thread pool, and per-user exception handling so one user's failure never aborts the batch.
-- **Optimized Read Queries:** Dashboard analytics (`GET /api/applications/summary`) use **Spring Data JPA Interface Projections** to aggregate counts directly at the database level without loading unnecessary entity graphs.
-- **Automated CI & Zero-Friction Deployment:** GitHub Actions runs Maven tests and Docker builds on pushes/PRs, while a multi-stage `Dockerfile` (Maven builder + lightweight Alpine JRE running as non-root `appuser`) pairs with MySQL 8 and persistent Docker volumes.
-
----
-
-## Tech Stack
-
-| Layer | Technology |
-| :--- | :--- |
-| **Language & Framework** | Java 21, Spring Boot, Spring Web, Spring Security |
-| **Database & Migrations** | MySQL 8.0, Spring Data JPA, Hibernate, Flyway |
-| **Scheduling & Automation** | Spring `@Scheduled` (`TaskScheduler`), GitHub Actions |
-| **Authentication** | Stateless JWT (`jjwt`), BCrypt Password Encoding |
-| **Document Processing** | Apache PDFBox, Apache POI (Resume Storage & Parsing) |
-| **API Documentation** | OpenAPI 3 / Swagger UI (`springdoc-openapi`) |
-| **Testing** | JUnit 5, Mockito |
-| **DevOps & Monitoring** | Docker, Docker Compose, GitHub Actions, Spring Boot Actuator |
+<p align="center">
+  <img src="https://img.shields.io/badge/Java-21-orange?style=for-the-badge&logo=openjdk" />
+  <img src="https://img.shields.io/badge/Spring%20Boot-3.x-brightgreen?style=for-the-badge&logo=springboot" />
+  <img src="https://img.shields.io/badge/MySQL-8.0-blue?style=for-the-badge&logo=mysql" />
+  <img src="https://img.shields.io/badge/Docker-Containerized-blue?style=for-the-badge&logo=docker" />
+  <img src="https://img.shields.io/badge/JWT-Authentication-black?style=for-the-badge" />
+  <img src="https://img.shields.io/badge/CI-GitHub%20Actions-2088FF?style=for-the-badge&logo=githubactions" />
+</p>
 
 ---
 
-## Core Modules
+## 📌 Overview
 
-1. **Auth & Security:** Stateless JWT registration/login flow with role-based security filter chain.
-2. **Profile & Skills:** Candidate profile management, preferences, and structured skill indexing.
-3. **Resume Management:** Secure file upload, text extraction, and persistent storage mapped to Docker volumes (`resume_uploads`).
-4. **Jobs & Sources:** Job ingestion and structured job listing management with content hashing.
-5. **Matching Engine:** Hard-preference filtering, weighted skill scoring, recommendations, and content-hash caching.
-6. **Applications & FSM:** Full lifecycle tracking with state transition validation, optimistic locking, and append-only audit logs.
-7. **Dashboard Summary:** Aggregated application metrics via JPA projections.
-8. **Background Scheduler (`scheduler` & `config`):** `@EnableScheduling` configuration and `JobMatchingScheduler` batch runner (`evaluateAllJobsForUser`) across users.
+**Job Agent Backend** is an automated job discovery, resume analysis, job-matching, and application tracking platform designed to streamline the job search process.
+
+Unlike conventional CRUD-based portfolio projects, this backend focuses on practical backend engineering challenges such as domain state management, concurrency control, automated background processing, skill-weighted matching, auditability, database-level analytics, and containerized deployment.
+
+Built using a **Modular Monolith architecture**, the system separates business responsibilities into independent modules while maintaining a unified deployment.
 
 ---
 
-## Background Scheduling (`@Scheduled`)
+## 💡 Engineering Highlights
 
-`JobMatchingScheduler` periodically iterates over registered users and evaluates job-resume pairs while isolating errors per user.
+| Engineering Challenge | Solution |
+|---|---|
+| 🔄 Invalid Application States | Domain-driven Finite State Machine (FSM) |
+| ⚡ Concurrent Updates | JPA Optimistic Locking |
+| 📜 Traceability | Append-only Application Audit Trail |
+| 🎯 Job Matching | Rule-based filtering and skill-weighted scoring |
+| 🧠 Matching Optimization | Content-hash caching |
+| 🤖 Background Automation | Fault-isolated scheduled batch processing |
+| 📊 Dashboard Performance | Database-level aggregation using JPA projections |
+| 🐳 Containerization | Multi-stage Docker build with non-root runtime |
+| 🔁 CI Automation | GitHub Actions testing and Docker build pipeline |
 
-Configure scheduling in `src/main/resources/application.properties` (or via environment variables):
+---
+
+## 🏗️ Architecture
+
+```text
+Job Agent Backend
+│
+├── Authentication & Security
+│   ├── Registration
+│   ├── Login
+│   ├── JWT
+│   └── Role-based Authorization
+│
+├── Profile & Skills
+│   ├── Candidate Profiles
+│   ├── Skill Management
+│   └── Job Preferences
+│
+├── Resume Management
+│   ├── File Upload
+│   ├── PDF / DOCX Parsing
+│   └── Resume Storage
+│
+├── Jobs & Sources
+│   ├── Job Listings
+│   ├── Job Management
+│   └── Content Hashing
+│
+├── Matching Engine
+│   ├── Hard Preference Filtering
+│   ├── Skill Weighting
+│   ├── Match Scoring
+│   └── Cached Evaluations
+│
+├── Applications
+│   ├── Application Lifecycle
+│   ├── State Machine
+│   ├── Optimistic Locking
+│   └── Audit Trail
+│
+├── Dashboard
+│   └── Aggregated Application Metrics
+│
+└── Scheduler
+    └── Automated Job Matching
+```
+
+---
+
+## ⚙️ Core Modules
+
+| Module | Responsibility |
+|---|---|
+| 🔐 Auth & Security | JWT authentication and role-based security |
+| 👤 Profile & Skills | Candidate profile, preferences, and skill management |
+| 📄 Resume Management | Resume upload, parsing, and storage |
+| 💼 Jobs & Sources | Job listings and content-hash management |
+| 🎯 Matching Engine | Hard rules, weighted scoring, and caching |
+| 📋 Applications | Application lifecycle, FSM, locking, and audit |
+| 📊 Dashboard | Database-level aggregated analytics |
+| ⏰ Scheduler | Automated periodic job matching |
+
+---
+
+## 🧠 Job Matching Engine
+
+The matching engine evaluates job listings against candidate preferences and skills.
+
+### Matching Pipeline
+
+```text
+Job Listing
+    │
+    ▼
+Hard Preference Rules
+    │
+    ├── Location
+    ├── Job Preferences
+    └── Eligibility Filters
+    │
+    ▼
+Skill-Weighted Evaluation
+    │
+    ├── Required Skills
+    ├── Optional Skills
+    └── Skill Overlap
+    │
+    ▼
+Match Score
+    │
+    ▼
+Cached Evaluation
+    │
+    ▼
+Job Recommendation
+```
+
+### Matching Optimization
+
+- Hard-preference filtering before scoring
+- Required and optional skill weighting
+- Content-hash-based evaluation caching
+- Avoids unnecessary re-evaluation of unchanged job listings
+
+---
+
+## ⏰ Automated Job Matching Scheduler
+
+The `JobMatchingScheduler` periodically evaluates job-resume combinations across registered users.
+
+### Scheduler Features
+
+- Spring `@Scheduled` execution
+- Configurable Cron expressions
+- Dedicated scheduling thread pool
+- Per-user exception isolation
+- Configurable enable/disable switch
+- Automated periodic matching
+
+### Configuration
 
 ```properties
 jobagent.scheduler.enabled=true
 jobagent.scheduler.matching-cron=0 0 */6 * * *
 spring.task.scheduling.pool.size=4
 spring.task.scheduling.thread-name-prefix=job-agent-scheduler-
-Default schedule (0 0 */6 * * *): Runs every 6 hours (00:00, 06:00, 12:00, 18:00).
+```
 
-Local smoke verification (0 * * * * *): Triggers every minute on the :00 second mark—switch back to 0 0 */6 * * * after testing.
+### Default Schedule
 
-Disabling during tests: Set jobagent.scheduler.enabled=false when you do not want scheduled tasks to trigger during test runs.
+```text
+Every 6 hours
 
-Quick Start (Docker Compose)
-Run the entire stack (MySQL 8 + Spring Boot Backend) with Docker Compose.
+00:00
+06:00
+12:00
+18:00
+```
 
-Prerequisites
-Docker Desktop (with WSL 2 on Windows)
+### Local Testing Schedule
 
-1. Clone the repository
-Bash
-git clone [https://github.com/Md-Altaf1/AI-Agent.git](https://github.com/Md-Altaf1/AI-Agent.git)
+To trigger the scheduler every minute:
+
+```properties
+jobagent.scheduler.matching-cron=0 * * * * *
+```
+
+After testing, restore the six-hour schedule.
+
+### Disable Scheduler
+
+```properties
+jobagent.scheduler.enabled=false
+```
+
+---
+
+## 📋 Application Lifecycle Management
+
+Applications follow a controlled state-transition model using a domain-level Finite State Machine.
+
+### State Transition Guardrails
+
+- Invalid transitions are rejected at the domain level.
+- Business rules are enforced before persistence.
+- Concurrent modifications are controlled through optimistic locking.
+- Every status transition is recorded in an append-only audit table.
+
+### Concurrency Control
+
+JPA optimistic locking protects application records from lost updates during concurrent modifications.
+
+Conflicting modifications are handled through centralized exception handling with an HTTP:
+
+`409 Conflict`
+
+---
+
+## 📊 Dashboard & Analytics
+
+The dashboard summary endpoint:
+
+```http
+GET /api/applications/summary
+```
+
+Uses **Spring Data JPA Interface Projections** to retrieve aggregated metrics directly from the database.
+
+### Benefits
+
+- Avoids unnecessary entity loading
+- Reduces memory consumption
+- Improves query efficiency
+- Provides optimized dashboard summaries
+
+---
+
+## 🛠️ Tech Stack
+
+| Category | Technology |
+|---|---|
+| Language | Java 21 |
+| Framework | Spring Boot |
+| Web | Spring Web |
+| Security | Spring Security |
+| Authentication | JWT (JJWT) |
+| Password Encoding | BCrypt |
+| Database | MySQL 8.0 |
+| ORM | Hibernate / Spring Data JPA |
+| Database Migration | Flyway |
+| Resume Parsing | Apache PDFBox / Apache POI |
+| API Documentation | OpenAPI 3 / Swagger UI |
+| Testing | JUnit 5 / Mockito |
+| Containerization | Docker / Docker Compose |
+| CI/CD | GitHub Actions |
+| Monitoring | Spring Boot Actuator |
+| Build Tool | Maven |
+
+---
+
+## 🐳 Docker Deployment
+
+Run the complete backend stack using Docker Compose.
+
+### Prerequisites
+
+- Docker Desktop
+- Docker Compose
+- Windows users: Docker Desktop with WSL 2 recommended
+
+### 1️⃣ Clone the Repository
+
+```bash
+git clone https://github.com/Md-Altaf1/AI-Agent.git
+```
+
+```bash
 cd AI-Agent/backend
-2. Start the application stack
-Bash
+```
+
+### 2️⃣ Build & Start
+
+```bash
 docker compose up --build
-(Use docker compose up --build -d to run in detached background mode.)
+```
 
-3. Verify the running services
-Swagger UI (Interactive API Docs): http://localhost:8080/swagger-ui.html
+Run in the background:
 
-Actuator Health Check: http://localhost:8080/actuator/health
+```bash
+docker compose up --build -d
+```
 
-4. Stop the containers
-Bash
+### 3️⃣ Verify Services
+
+| Service | URL |
+|---|---|
+| Backend | `http://localhost:8080` |
+| Swagger UI | `http://localhost:8080/swagger-ui.html` |
+| Health Check | `http://localhost:8080/actuator/health` |
+
+### 4️⃣ Stop the Stack
+
+```bash
 docker compose down
-(Database data and uploaded resumes persist safely in Docker named volumes mysql_data and resume_uploads.)
+```
 
-Port 8080 note: Do not run BackendApplication directly from IntelliJ IDEA while the job-agent-backend Docker container is already occupying port 8080. Run docker compose down before starting locally in IntelliJ, or run docker compose up --build after code changes when running in Docker.
+### Persistent Storage
 
-Running Automated Tests & CI
-Unit tests cover Finite State Machine transition rules, ApplicationService business logic, and JobMatchingScheduler using JUnit 5 and Mockito:
+Docker named volumes preserve:
 
-Bash
+- `mysql_data` — database persistence
+- `resume_uploads` — uploaded resume files
+
+---
+
+## 🧪 Testing
+
+Run the automated test suite:
+
+### Linux / macOS
+
+```bash
 ./mvnw test
-(On Windows PowerShell, you can also run .\mvnw.cmd test or mvn test.)
+```
 
-GitHub Actions (.github/workflows/ci.yml) automatically runs mvn -B test and builds the Docker image on pushes and pull requests.
+### Windows PowerShell
 
-Key Engineering Learnings
-Domain-Driven Guardrails: Encapsulating state transition rules inside the domain (ApplicationStatus) keeps service classes clean and eliminates invalid data states.
+```powershell
+.\mvnw.cmd test
+```
 
-Schema Evolution with Flyway: Managing database changes through versioned SQL migrations ensures identical schemas across local development and Docker containers.
+### Testing Focus
 
-Container Security & Permissions: Running containers as a non-root user (appuser) and properly configuring Linux directory ownership (chown) for mounted volumes prevents production AccessDeniedException failures.
+- Finite State Machine transition validation
+- Application service business logic
+- Scheduler behavior
+- Error handling
+- Domain rules
 
-Multi-Stage Docker Optimization: Separating Maven dependency resolution and compilation from the final eclipse-temurin:21-jre-alpine runtime drastically reduces image size and attack surface.
+---
 
-Upcoming Roadmap
-External Job Board Connectors: Automated ingestion jobs pulling fresh listings from external job APIs before scheduled matching runs.
+## 🔄 CI Pipeline
 
-AI Layer (LLM Integration): Automated resume-to-JD gap analysis and tailored cover letter generation.
+GitHub Actions automatically executes the CI workflow on pushes and pull requests.
 
-Chrome Extension Companion: 1-click form auto-filler connected to this backend via authenticated REST APIs.
+### Pipeline Responsibilities
 
+- Maven test execution
+- Docker image build
+- Automated CI validation
 
-### Next Steps Before Pushing
-1. Save this content into your repository `README.md` file.
-2. Stage, commit, and push your `README.md` along with your scheduler, tests, workflow, and Docker files:
-   ```powershell
-   git add README.md
-   git commit -m "docs: update README with matching engine, scheduler, and CI details"
-   git push
-Would you like to add a quick API Endpoints / Swagger Flow table to this README.md before pushing it to GitHub?
+Workflow:
+
+```text
+Git Push / Pull Request
+        │
+        ▼
+GitHub Actions
+        │
+        ▼
+Maven Tests
+        │
+        ▼
+Docker Build
+        │
+        ▼
+CI Validation
+```
+
+---
+
+## 📚 Key Engineering Learnings
+
+### 1. Domain-Driven Guardrails
+
+Encapsulating application state-transition rules inside `ApplicationStatus` keeps business rules centralized and prevents invalid lifecycle transitions.
+
+### 2. Schema Evolution
+
+Flyway versioned SQL migrations provide predictable database schema evolution across development and containerized environments.
+
+### 3. Container Security
+
+Running the container as a non-root `appuser` and correctly configuring Linux file permissions helps avoid runtime permission failures.
+
+### 4. Multi-Stage Docker Builds
+
+Separating Maven build dependencies from the runtime environment reduces the final image size and limits the runtime environment to what is required.
+
+### 5. Fault-Isolated Scheduling
+
+Isolating failures per user prevents one unsuccessful matching evaluation from interrupting the entire batch.
+
+### 6. Query Optimization
+
+Interface projections allow dashboard analytics to retrieve only required data instead of loading complete entity graphs.
+
+---
+
+## 🗺️ Roadmap
+
+- [ ] External Job Board API integrations
+- [ ] Automated job ingestion pipelines
+- [ ] AI-powered resume-to-job description analysis
+- [ ] Skill gap identification
+- [ ] Cover letter generation
+- [ ] Chrome Extension companion
+- [ ] Automated job application assistance
+
+---
+
+## 🎯 Project Goals
+
+- Build maintainable backend systems
+- Implement practical backend engineering patterns
+- Automate repetitive job discovery workflows
+- Improve matching efficiency
+- Develop reliable containerized applications
+
+---
+
+<p align="center">
+  <strong>Built with Java, Spring Boot, and a focus on practical backend engineering.</strong>
+</p>
